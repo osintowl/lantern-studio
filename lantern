@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PORT=8741
+URL="http://127.0.0.1:${PORT}"
+LOG_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/lantern-studio"
+PID_FILE="$LOG_DIR/server.pid"
+LOG_FILE="$LOG_DIR/server.log"
+
+mkdir -p "$LOG_DIR"
+
+is_up() {
+  curl -fsS -o /dev/null --max-time 1 "$URL/api/status"
+}
+
+if ! is_up; then
+  if [[ -f "$PID_FILE" ]] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then
+    kill "$(cat "$PID_FILE")" 2>/dev/null || true
+    sleep 0.3
+  fi
+  nohup env PYTHONUNBUFFERED=1 python3 "$APP_DIR/server.py" >"$LOG_FILE" 2>&1 &
+  echo $! >"$PID_FILE"
+  for _ in $(seq 1 40); do
+    if is_up; then
+      break
+    fi
+    sleep 0.15
+  done
+fi
+
+if ! is_up; then
+  echo "Lantern Studio failed to start. See $LOG_FILE" >&2
+  exit 1
+fi
+
+if command -v flatpak >/dev/null 2>&1 && flatpak info com.brave.Browser >/dev/null 2>&1; then
+  exec flatpak run com.brave.Browser --app="$URL" --new-window
+fi
+
+if command -v xdg-open >/dev/null 2>&1; then
+  exec xdg-open "$URL"
+fi
+
+echo "Open $URL"

@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lantern Studio</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/studio.css?v=26">
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <button class="brand" id="brand-home" type="button" title="Project library">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>
+          <strong>Lantern</strong>
+          <em>Stop-Motion Studio</em>
+        </span>
+      </button>
+      <div class="topbar-center" id="topbar-context">Library</div>
+      <div class="topbar-actions">
+        <button class="ghost" id="btn-shortcuts" type="button">Shortcuts</button>
+        <button class="ghost" id="btn-review" type="button" hidden>Review</button>
+        <button class="primary" id="btn-export" type="button" hidden>Export film</button>
+      </div>
+    </header>
+
+    <section id="library-view" class="library-view">
+      <div class="library-hero">
+        <p class="eyebrow">A table, a camera, a story</p>
+        <h1>Make a film one frame at a time.</h1>
+        <p class="lede">Live preview, onion skins of the last frames, scenes for every beat, and a shelf for every project.</p>
+        <button class="primary large" id="btn-new-project" type="button">New film</button>
+      </div>
+      <div class="library-grid" id="project-grid"></div>
+    </section>
+
+    <section id="studio-view" class="studio-view" hidden>
+      <aside class="rail left-rail">
+        <div class="rail-block">
+          <div class="rail-head">
+            <h2>Scenes</h2>
+            <button class="icon-btn" id="btn-add-scene" type="button" title="Add scene">+</button>
+          </div>
+          <div id="scene-list" class="scene-list"></div>
+        </div>
+        <div class="rail-block grow">
+          <div class="rail-head">
+            <h2>Story notes</h2>
+          </div>
+          <textarea id="scene-notes" placeholder="What happens in this scene? Who moves, and why?"></textarea>
+          <label class="field">
+            <span>Film logline</span>
+            <textarea id="project-logline" rows="3" placeholder="One sentence for the whole story."></textarea>
+          </label>
+        </div>
+      </aside>
+
+      <div class="stage-column">
+        <div class="stage-toolbar">
+          <div class="mode-pills" id="stage-mode-label">Live camera</div>
+          <div class="toolbar-group">
+            <label>Camera
+              <select id="camera-select"></select>
+            </label>
+            <label>Size
+              <select id="camera-size">
+                <option value="1920x1080">1080p</option>
+                <option value="1280x720">720p</option>
+              </select>
+            </label>
+            <button class="ghost" id="btn-restart-camera" type="button">Restart camera</button>
+          </div>
+        </div>
+
+        <div class="stage-wrap" id="stage-wrap">
+          <img id="live-feed" alt="Live camera" class="live-feed">
+          <canvas id="stage"></canvas>
+          <div class="stage-hud">
+            <span id="hud-frame">Frame 0</span>
+            <span id="hud-time">0.0s</span>
+            <span id="hud-onion">Onion 2</span>
+          </div>
+          <div class="countdown" id="countdown" hidden>3</div>
+          <div class="flash" id="flash" hidden></div>
+          <div class="camera-error" id="camera-error" hidden></div>
+        </div>
+
+        <div class="transport">
+          <button class="ghost" id="btn-prev" type="button" title="Previous frame">◀</button>
+          <button class="ghost" id="btn-play" type="button" title="Play scene">Play</button>
+          <button class="ghost" id="btn-next" type="button" title="Next frame">▶</button>
+          <button class="ghost" id="btn-live" type="button">Live</button>
+          <div class="transport-meta">
+            <label>FPS
+              <select id="fps-select">
+                <option>6</option>
+                <option>8</option>
+                <option selected>12</option>
+                <option>15</option>
+                <option>24</option>
+              </select>
+            </label>
+            <label class="check"><input type="checkbox" id="chk-loop"> Loop</label>
+            <label class="check"><input type="checkbox" id="chk-shortplay" checked> Short play</label>
+            <label class="check"><input type="checkbox" id="chk-countdown"> 3s timer</label>
+          </div>
+          <button class="capture" id="btn-capture" type="button">
+            <span class="capture-dot"></span>
+            Capture
+            <kbd>Space</kbd>
+          </button>
+        </div>
+
+        <div class="filmstrip-wrap">
+          <div class="filmstrip-tools">
+            <button class="ghost" id="btn-undo" type="button">Undo capture</button>
+            <button class="ghost" id="btn-duplicate" type="button">Duplicate</button>
+            <button class="ghost" id="btn-hold" type="button">Hold ×2</button>
+            <button class="ghost" id="btn-title" type="button">Title card</button>
+            <button class="ghost" id="btn-import" type="button">Import stills</button>
+            <button class="ghost danger" id="btn-delete-frame" type="button">Delete</button>
+            <input id="import-input" type="file" accept="image/*" multiple hidden>
+          </div>
+          <div class="filmstrip" id="filmstrip"></div>
+        </div>
+      </div>
+
+      <aside class="rail right-rail">
+        <div class="rail-block">
+          <div class="rail-head"><h2>Last frames</h2></div>
+          <div class="last-frames" id="last-frames"></div>
+        </div>
+        <div class="rail-block">
+          <div class="rail-head"><h2>Onion skin</h2></div>
+          <label class="field">
+            <span>Previous frames <b id="onion-count-label">2</b></span>
+            <input id="onion-count" type="range" min="0" max="5" value="2">
+          </label>
+          <label class="field">
+            <span>Opacity <b id="onion-opacity-label">45%</b></span>
+            <input id="onion-opacity" type="range" min="5" max="90" value="45">
+          </label>
+          <div class="seg" id="onion-mode">
+            <button type="button" data-mode="overlay" class="active">Overlay</button>
+            <button type="button" data-mode="difference">Difference</button>
+          </div>
+          <label class="check"><input type="checkbox" id="chk-onion" checked> Show onion skin</label>
+        </div>
+        <div class="rail-block">
+          <div class="rail-head"><h2>Guides</h2></div>
+          <div class="seg" id="guide-mode">
+            <button type="button" data-guide="off">Off</button>
+            <button type="button" data-guide="thirds" class="active">Thirds</button>
+            <button type="button" data-guide="grid">Grid</button>
+            <button type="button" data-guide="cross">Cross</button>
+          </div>
+          <label class="check"><input type="checkbox" id="chk-mirror"> Mirror preview</label>
+          <label class="check"><input type="checkbox" id="chk-safe"> Action safe</label>
+        </div>
+        <div class="rail-block">
+          <div class="rail-head"><h2>This scene</h2></div>
+          <dl class="stats" id="scene-stats"></dl>
+        </div>
+      </aside>
+    </section>
+
+    <section id="review-view" class="review-view" hidden>
+      <div class="review-stage-wrap">
+        <canvas id="review-canvas"></canvas>
+      </div>
+      <div class="review-bar">
+        <button class="ghost" id="btn-review-back" type="button">Back to set</button>
+        <button class="primary" id="btn-review-play" type="button">Play film</button>
+        <label>FPS
+          <select id="review-fps">
+            <option>6</option>
+            <option>8</option>
+            <option selected>12</option>
+            <option>15</option>
+            <option>24</option>
+          </select>
+        </label>
+        <input id="review-scrub" type="range" min="0" max="0" value="0">
+        <span id="review-readout">0 / 0</span>
+        <button class="ghost" id="btn-review-scene" type="button">This scene only</button>
+      </div>
+      <div class="review-scenes" id="review-scenes"></div>
+    </section>
+  </div>
+
+  <dialog id="modal">
+    <form method="dialog" class="modal-card" id="modal-form">
+      <h2 id="modal-title">New film</h2>
+      <div id="modal-body"></div>
+      <div class="modal-actions">
+        <button class="ghost" value="cancel" type="submit">Cancel</button>
+        <button class="primary" id="modal-confirm" value="ok" type="submit">Create</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="/static/studio.js?v=27"></script>
+</body>
+</html>
